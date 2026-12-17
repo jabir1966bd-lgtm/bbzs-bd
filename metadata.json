@@ -1,0 +1,6 @@
+{
+  "name": "বন্ধুত্বের বন্ধন যুব সংঘ — Bondhutter-Bondhon",
+  "description": "সমবায় ও সঞ্চয় ব্যবস্থাপনা এবং আর্থিক হিসাবরক্ষণ ওয়েব অ্যাপ্লিকেশন (Cooperative Society Management & Financial Accounting PWA)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

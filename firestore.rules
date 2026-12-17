@@ -1,0 +1,435 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL SECURITY PRIMITIVES ====================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'jabir1966bd@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSafeImageOrEmpty(val) {
+      return val is string &&
+        val.size() <= 450000 &&
+        (
+          val == '' ||
+          val.matches('^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$') ||
+          val.matches('^https://.*') ||
+          val.matches('^/.*')
+        );
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+
+    function isValidAdminRecord(data, expectedUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == expectedUid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidOrganizationBranding(data) {
+      return data.keys().hasAll([
+          'orgNameBn', 'orgNameEn', 'orgType', 'logoUrl', 'address', 'phone', 'email',
+          'establishmentYear', 'financialYearStartMonth', 'monthlyContributionPoisha',
+          'initialDepositPoisha', 'membershipRules', 'contributionRules', 'allowSelfApproval',
+          'defaultLanguage', 'defaultTheme', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orgNameBn', 'orgNameEn', 'orgType', 'logoUrl', 'address', 'phone', 'email',
+          'establishmentYear', 'financialYearStartMonth', 'monthlyContributionPoisha',
+          'initialDepositPoisha', 'membershipRules', 'contributionRules', 'allowSelfApproval',
+          'defaultLanguage', 'defaultTheme', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orgNameBn is string && data.orgNameBn.size() >= 2 && data.orgNameBn.size() <= 200 &&
+        data.orgNameEn is string && data.orgNameEn.size() >= 2 && data.orgNameEn.size() <= 200 &&
+        data.orgType is string && data.orgType.size() <= 200 &&
+        isSafeImageOrEmpty(data.logoUrl) &&
+        data.address is string && data.address.size() <= 500 &&
+        data.phone is string && data.phone.size() <= 60 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.establishmentYear is int && data.establishmentYear >= 1900 && data.establishmentYear <= 2100 &&
+        data.financialYearStartMonth is int && data.financialYearStartMonth >= 1 && data.financialYearStartMonth <= 12 &&
+        data.monthlyContributionPoisha is int && data.monthlyContributionPoisha >= 0 &&
+        data.initialDepositPoisha is int && data.initialDepositPoisha >= 0 &&
+        data.membershipRules is string && data.membershipRules.size() <= 2000 &&
+        data.contributionRules is string && data.contributionRules.size() <= 2000 &&
+        data.allowSelfApproval is bool &&
+        data.defaultLanguage in ['bn', 'en'] &&
+        data.defaultTheme in ['light', 'dark'] &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPublic(data) {
+      return data.keys().hasAll([
+          'memberCode', 'fullName', 'roleNameBn', 'roleNameEn', 'status',
+          'photoUrl', 'totalContributionPoisha', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'memberCode', 'fullName', 'roleNameBn', 'roleNameEn', 'status',
+          'photoUrl', 'totalContributionPoisha', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.memberCode is string && data.memberCode.size() >= 3 && data.memberCode.size() <= 40 &&
+        data.memberCode.matches('^[A-Z0-9_\\-]+$') &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 160 &&
+        data.roleNameBn is string && data.roleNameBn.size() <= 120 &&
+        data.roleNameEn is string && data.roleNameEn.size() <= 120 &&
+        data.status in ['pending', 'active', 'suspended', 'resigned', 'expelled'] &&
+        isSafeImageOrEmpty(data.photoUrl) &&
+        data.totalContributionPoisha is int && data.totalContributionPoisha >= 0 &&
+        isValidId(data.ownerUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPrivate(data) {
+      return data.keys().hasAll([
+          'mobile', 'email', 'address', 'nomineeName', 'nomineeRelation',
+          'nomineeMobile', 'nomineeNid', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'mobile', 'email', 'address', 'nomineeName', 'nomineeRelation',
+          'nomineeMobile', 'nomineeNid', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.mobile is string && data.mobile.size() <= 40 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.address is string && data.address.size() <= 500 &&
+        data.nomineeName is string && data.nomineeName.size() <= 160 &&
+        data.nomineeRelation is string && data.nomineeRelation.size() <= 80 &&
+        data.nomineeMobile is string && data.nomineeMobile.size() <= 40 &&
+        data.nomineeNid is string && data.nomineeNid.size() <= 60 &&
+        isValidId(data.ownerUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'transactionCode', 'txDate', 'txType', 'entryKind', 'amountPoisha',
+          'description', 'status', 'submittedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'transactionCode', 'txDate', 'txType', 'entryKind', 'amountPoisha',
+          'description', 'status', 'submittedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.transactionCode is string && data.transactionCode.size() >= 3 && data.transactionCode.size() <= 50 &&
+        data.transactionCode.matches('^[A-Z0-9_\\-]+$') &&
+        data.txDate is string && data.txDate.size() == 10 &&
+        data.txDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.txType in [
+          'member_contribution', 'initial_deposit', 'monthly_contribution', 'donation',
+          'other_income', 'expense', 'bank_deposit', 'bank_withdrawal', 'bank_transfer', 'reversal'
+        ] &&
+        data.entryKind in ['income', 'expense', 'transfer', 'reversal'] &&
+        data.amountPoisha is int && data.amountPoisha > 0 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        data.status in ['pending', 'approved', 'rejected', 'cancelled'] &&
+        isValidId(data.submittedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'projectCode', 'name', 'description', 'estimatedBudgetPoisha',
+          'approvedBudgetPoisha', 'actualExpensePoisha', 'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'projectCode', 'name', 'description', 'estimatedBudgetPoisha',
+          'approvedBudgetPoisha', 'actualExpensePoisha', 'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.projectCode is string && data.projectCode.size() >= 3 && data.projectCode.size() <= 50 &&
+        data.projectCode.matches('^[A-Z0-9_\\-]+$') &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 200 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.estimatedBudgetPoisha is int && data.estimatedBudgetPoisha >= 0 &&
+        data.approvedBudgetPoisha is int && data.approvedBudgetPoisha >= 0 &&
+        data.actualExpensePoisha is int && data.actualExpensePoisha >= 0 &&
+        data.status in ['planned', 'in_progress', 'completed', 'on_hold', 'cancelled'] &&
+        isValidId(data.ownerUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBankSummary(data) {
+      return data.keys().hasAll([
+          'accountCode', 'bankName', 'branchName', 'accountNumberMasked',
+          'currentBalancePoisha', 'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'accountCode', 'bankName', 'branchName', 'accountNumberMasked',
+          'currentBalancePoisha', 'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.accountCode is string && data.accountCode.size() >= 3 && data.accountCode.size() <= 50 &&
+        data.accountCode.matches('^[A-Z0-9_\\-]+$') &&
+        data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 160 &&
+        data.branchName is string && data.branchName.size() <= 160 &&
+        data.accountNumberMasked is string && data.accountNumberMasked.size() >= 4 && data.accountNumberMasked.size() <= 40 &&
+        data.currentBalancePoisha is int &&
+        data.status in ['active', 'inactive', 'closed'] &&
+        isValidId(data.ownerUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditSnapshot(data) {
+      return data.keys().hasAll(['action', 'entityType', 'recordId', 'actorName', 'actorUid', 'createdAt']) &&
+        data.keys().hasOnly(['action', 'entityType', 'recordId', 'actorName', 'actorUid', 'createdAt']) &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 100 &&
+        data.entityType is string && data.entityType.size() >= 2 && data.entityType.size() <= 80 &&
+        data.recordId is string && data.recordId.size() >= 1 && data.recordId.size() <= 80 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 160 &&
+        isValidId(data.actorUid) &&
+        data.actorUid == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCloudBackup(data) {
+      return data.keys().hasAll([
+          'syncedByEmail', 'syncedByUid', 'memberCount', 'transactionCount',
+          'projectCount', 'bankCount', 'totalAvailableFundPoisha', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncedByEmail', 'syncedByUid', 'memberCount', 'transactionCount',
+          'projectCount', 'bankCount', 'totalAvailableFundPoisha', 'createdAt'
+        ]) &&
+        data.syncedByEmail is string && data.syncedByEmail.size() >= 3 && data.syncedByEmail.size() <= 200 &&
+        isValidId(data.syncedByUid) &&
+        data.syncedByUid == request.auth.uid &&
+        data.memberCount is int && data.memberCount >= 0 &&
+        data.transactionCount is int && data.transactionCount >= 0 &&
+        data.projectCount is int && data.projectCount >= 0 &&
+        data.bankCount is int && data.bankCount >= 0 &&
+        data.totalAvailableFundPoisha is int &&
+        data.createdAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // Startup connection test document (only test/connection is readable)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Administrator registry (never allow self-escalation)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isVerifiedEmail() && request.auth.uid == adminUid));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isAdmin() &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isAdmin() && adminUid != request.auth.uid;
+    }
+
+    // Organization branding, logo, and rules (Admin-only write, verified read)
+    match /organization_branding/{docId} {
+      allow get: if isValidId(docId) && isVerifiedEmail();
+      allow list: if isAdmin();
+      allow create: if isValidId(docId) &&
+        isAdmin() &&
+        isValidOrganizationBranding(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) &&
+        isAdmin() &&
+        isValidOrganizationBranding(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'orgNameBn', 'orgNameEn', 'orgType', 'logoUrl', 'address', 'phone', 'email',
+          'establishmentYear', 'financialYearStartMonth', 'monthlyContributionPoisha',
+          'initialDepositPoisha', 'membershipRules', 'contributionRules', 'allowSelfApproval',
+          'defaultLanguage', 'defaultTheme', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Non-PII member summary profiles & photos (Strict owner or admin read/list)
+    match /members_public/{memberId} {
+      allow get: if isValidId(memberId) && (isAdmin() || (isVerifiedEmail() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedEmail() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(memberId) &&
+        isVerifiedEmail() &&
+        isValidMemberPublic(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (incoming().ownerUid == request.auth.uid && incoming().status == 'pending'));
+      allow update: if isValidId(memberId) &&
+        isVerifiedEmail() &&
+        isValidMemberPublic(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['photoUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(memberId) && isAdmin();
+    }
+
+    // Strictly isolated member PII (mobile, email, address, nominee info)
+    match /members_private/{memberId} {
+      allow get: if isValidId(memberId) && (isAdmin() || (isVerifiedEmail() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedEmail() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(memberId) &&
+        isVerifiedEmail() &&
+        isValidMemberPrivate(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isValidId(memberId) &&
+        isVerifiedEmail() &&
+        isValidMemberPrivate(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['mobile', 'email', 'address', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(memberId) && isAdmin();
+    }
+
+    // Financial transactions with terminal state locking
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && (isAdmin() || (isVerifiedEmail() && existing().submittedByUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedEmail() && resource.data.submittedByUid == request.auth.uid);
+      allow create: if isValidId(txId) &&
+        isVerifiedEmail() &&
+        isValidTransaction(incoming()) &&
+        incoming().submittedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().status == 'pending');
+      allow update: if isValidId(txId) &&
+        isVerifiedEmail() &&
+        isValidTransaction(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().submittedByUid == existing().submittedByUid &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status == 'pending' &&
+            existing().submittedByUid == request.auth.uid &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Cooperative development projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (isAdmin() || (isVerifiedEmail() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedEmail() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidProject(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidProject(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'projectCode', 'name', 'description', 'estimatedBudgetPoisha',
+          'approvedBudgetPoisha', 'actualExpensePoisha', 'status', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Masked bank account summaries (full account numbers are never stored in Firestore)
+    match /bank_accounts/{bankId} {
+      allow get: if isValidId(bankId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(bankId) &&
+        isAdmin() &&
+        isValidBankSummary(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(bankId) &&
+        isAdmin() &&
+        isValidBankSummary(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'bankName', 'branchName', 'accountNumberMasked', 'currentBalancePoisha', 'status', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Append-only immutable audit log checkpoints
+    match /audit_snapshots/{snapshotId} {
+      allow get: if isValidId(snapshotId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(snapshotId) &&
+        isAdmin() &&
+        isValidAuditSnapshot(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Administrator cloud backup checkpoints
+    match /cloud_backups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(backupId) &&
+        isAdmin() &&
+        isValidCloudBackup(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

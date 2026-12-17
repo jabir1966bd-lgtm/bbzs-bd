@@ -1,0 +1,577 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Verified administrator access marker keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "OrganizationBranding": {
+      "title": "OrganizationBranding",
+      "description": "Cooperative organization identity, logo, financial rules, and theme defaults.",
+      "type": "object",
+      "properties": {
+        "orgNameBn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "orgNameEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "orgType": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "establishmentYear": {
+          "type": "number"
+        },
+        "financialYearStartMonth": {
+          "type": "number"
+        },
+        "monthlyContributionPoisha": {
+          "type": "number"
+        },
+        "initialDepositPoisha": {
+          "type": "number"
+        },
+        "membershipRules": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "contributionRules": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "allowSelfApproval": {
+          "type": "boolean"
+        },
+        "defaultLanguage": {
+          "type": "string",
+          "enum": ["bn", "en"]
+        },
+        "defaultTheme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orgNameBn",
+        "orgNameEn",
+        "orgType",
+        "logoUrl",
+        "address",
+        "phone",
+        "email",
+        "establishmentYear",
+        "financialYearStartMonth",
+        "monthlyContributionPoisha",
+        "initialDepositPoisha",
+        "membershipRules",
+        "contributionRules",
+        "allowSelfApproval",
+        "defaultLanguage",
+        "defaultTheme",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberPublicProfile": {
+      "title": "MemberPublicProfile",
+      "description": "Non-PII cooperative member profile summary and portrait metadata.",
+      "type": "object",
+      "properties": {
+        "memberCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "roleNameBn": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "roleNameEn": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "active", "suspended", "resigned", "expelled"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "totalContributionPoisha": {
+          "type": "number"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "memberCode",
+        "fullName",
+        "roleNameBn",
+        "roleNameEn",
+        "status",
+        "photoUrl",
+        "totalContributionPoisha",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberPrivateInfo": {
+      "title": "MemberPrivateInfo",
+      "description": "Isolated PII record for member contact details and nominee information.",
+      "type": "object",
+      "properties": {
+        "mobile": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "nomineeName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "nomineeRelation": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "nomineeMobile": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "nomineeNid": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "mobile",
+        "email",
+        "address",
+        "nomineeName",
+        "nomineeRelation",
+        "nomineeMobile",
+        "nomineeNid",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CooperativeTransaction": {
+      "title": "CooperativeTransaction",
+      "description": "Synced cooperative financial transaction record with terminal approval locking.",
+      "type": "object",
+      "properties": {
+        "transactionCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 50,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "txDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "txType": {
+          "type": "string",
+          "enum": [
+            "member_contribution",
+            "initial_deposit",
+            "monthly_contribution",
+            "donation",
+            "other_income",
+            "expense",
+            "bank_deposit",
+            "bank_withdrawal",
+            "bank_transfer",
+            "reversal"
+          ]
+        },
+        "entryKind": {
+          "type": "string",
+          "enum": ["income", "expense", "transfer", "reversal"]
+        },
+        "amountPoisha": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "cancelled"]
+        },
+        "submittedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "transactionCode",
+        "txDate",
+        "txType",
+        "entryKind",
+        "amountPoisha",
+        "description",
+        "status",
+        "submittedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CooperativeProject": {
+      "title": "CooperativeProject",
+      "description": "Development project record synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "projectCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 50,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "estimatedBudgetPoisha": {
+          "type": "number"
+        },
+        "approvedBudgetPoisha": {
+          "type": "number"
+        },
+        "actualExpensePoisha": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["planned", "in_progress", "completed", "on_hold", "cancelled"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "projectCode",
+        "name",
+        "description",
+        "estimatedBudgetPoisha",
+        "approvedBudgetPoisha",
+        "actualExpensePoisha",
+        "status",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BankAccountSummary": {
+      "title": "BankAccountSummary",
+      "description": "Masked cooperative bank account summary synced for cloud backup.",
+      "type": "object",
+      "properties": {
+        "accountCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 50,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "bankName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "branchName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "accountNumberMasked": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "currentBalancePoisha": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive", "closed"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountCode",
+        "bankName",
+        "branchName",
+        "accountNumberMasked",
+        "currentBalancePoisha",
+        "status",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditSnapshot": {
+      "title": "AuditSnapshot",
+      "description": "Append-only immutable audit snapshot stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "entityType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["action", "entityType", "recordId", "actorName", "actorUid", "createdAt"]
+    },
+    "CloudBackupCheckpoint": {
+      "title": "CloudBackupCheckpoint",
+      "description": "Verified administrator backup summary checkpoint stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "syncedByEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "syncedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberCount": {
+          "type": "number"
+        },
+        "transactionCount": {
+          "type": "number"
+        },
+        "projectCount": {
+          "type": "number"
+        },
+        "bankCount": {
+          "type": "number"
+        },
+        "totalAvailableFundPoisha": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "syncedByEmail",
+        "syncedByUid",
+        "memberCount",
+        "transactionCount",
+        "projectCount",
+        "bankCount",
+        "totalAvailableFundPoisha",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator registry keyed by Firebase Auth UID."
+    },
+    "/organization_branding/{docId}": {
+      "schema": { "$ref": "#/entities/OrganizationBranding" },
+      "description": "Organization identity, logo, and rules (e.g., main)."
+    },
+    "/members_public/{memberId}": {
+      "schema": { "$ref": "#/entities/MemberPublicProfile" },
+      "description": "Non-PII member summary profiles and portrait URLs."
+    },
+    "/members_private/{memberId}": {
+      "schema": { "$ref": "#/entities/MemberPrivateInfo" },
+      "description": "Strictly isolated PII contact and nominee records."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CooperativeTransaction" },
+      "description": "Synced ledger transactions with terminal state protection."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CooperativeProject" },
+      "description": "Cooperative development projects."
+    },
+    "/bank_accounts/{bankId}": {
+      "schema": { "$ref": "#/entities/BankAccountSummary" },
+      "description": "Masked bank account summaries."
+    },
+    "/audit_snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/AuditSnapshot" },
+      "description": "Append-only immutable audit log checkpoints."
+    },
+    "/cloud_backups/{backupId}": {
+      "schema": { "$ref": "#/entities/CloudBackupCheckpoint" },
+      "description": "Administrator cloud sync checkpoint records."
+    }
+  }
+}
